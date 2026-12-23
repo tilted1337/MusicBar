@@ -31,8 +31,39 @@ partial class MusicBar {
  double dpi=1;
  bool InGame {get{return !arena.IsEmpty;}}
  bool Attached {get{return docked && (!InGame || relative.Y==0);}}
+ [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint modifiers,uint key);
+ [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd,int id);
+ const int PreviousId=0x451,NextId=0x452;
+ bool previousKey,nextKey;
+ bool Dota {get{return InGame && string.Equals(gameName,"dota2",StringComparison.OrdinalIgnoreCase);}}
+ int focusMisses;
+ void TrackKeys(bool enable){
+  if(enable){
+   // Ctrl + Shift + arrows, MOD_NOREPEAT
+   if(!previousKey)previousKey=RegisterHotKey(handle,PreviousId,0x4006,0x25);
+   if(!nextKey)nextKey=RegisterHotKey(handle,NextId,0x4006,0x27);
+  }else{
+   if(previousKey)UnregisterHotKey(handle,PreviousId);
+   if(nextKey)UnregisterHotKey(handle,NextId);
+   previousKey=nextKey=false;
+  }
+ }
+ IntPtr TrackMessage(IntPtr hwnd,int msg,IntPtr id,IntPtr data,ref bool handled){
+  if(msg==0x312 && Dota && IsVisible && GetForegroundWindow()==foreground &&
+    (id==(IntPtr)PreviousId || id==(IntPtr)NextId)){
+   handled=true;
+   ControlTrack(id==(IntPtr)NextId?1:-1);
+  }
+  return IntPtr.Zero;
+ }
+ void PlaceUnderTimer(){
+  // Default HUD ends 54 px down at 1440p. Account for the floating window margin.
+  int y=(int)Math.Round(arena.Height*54.0/1440)+Px(10)-(docked?0:Px(8));
+  relative=ClampPosition(new D.Point((arena.Width-Px(Width))/2,y));
+  scanPending=false;Opacity=1;
+ }
  void SetupGames(){
-  SourceInitialized+=delegate{handle=new WindowInteropHelper(this).Handle;};
+  SourceInitialized+=delegate{handle=new WindowInteropHelper(this).Handle;HwndSource.FromHwnd(handle).AddHook(TrackMessage);};
   IsVisibleChanged+=delegate{
    if(IsVisible){gameTimer.Start();CheckGame();}
    else {gameTimer.Stop();LeaveGame();foreground=IntPtr.Zero;}
@@ -65,6 +96,7 @@ partial class MusicBar {
   if(pass)Expand(false);else if(InGame && root.IsMouseOver)Expand(true);
  }
  void LeaveGame(){
+  TrackKeys(false);focusMisses=0;
   arena=D.Rectangle.Empty;scanPending=false;Opacity=1;
   SetPass(false);PositionBar();
  }
@@ -87,10 +119,14 @@ partial class MusicBar {
    Math.Max(0,Math.Min(arena.Height-Px(114),p.Y)));
  }
  void CheckGame(){
-  if(!IsVisible || handle==IntPtr.Zero || options.IsOpen || dragging)return;
+  if(!IsVisible || handle==IntPtr.Zero)return;
   var hwnd=GetForegroundWindow();
+  TrackKeys(Dota && hwnd==foreground && !options.IsOpen);
+  if(options.IsOpen || dragging)return;
   if(hwnd==handle || hwnd==IntPtr.Zero)return;
   bool changed=hwnd!=foreground;
+  if(changed && Dota && ++focusMisses<3)return;
+  focusMisses=0;
   if(changed || ++polls>=6){
    polls=0;foreground=hwnd;
    int pid;GetWindowThreadProcessId(hwnd,out pid);
@@ -114,9 +150,11 @@ partial class MusicBar {
    }
    if(changed || arena.Size!=area.Size){
     arena=area;
-    profile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MusicBar."+gameName+"."+area.Width+"x"+area.Height+".position");
+    TrackKeys(Dota);
+    profile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MusicBar."+gameName+(Dota?".timer.":".")+area.Width+"x"+area.Height+".position");
     relative=new D.Point((area.Width-Px(Width))/2,0);
     scanPending=!RestorePosition();
+    if(Dota && scanPending)PlaceUnderTimer();
     if(scanPending)Opacity=0;
     else Opacity=1;
     PositionBar();
@@ -151,6 +189,7 @@ partial class MusicBar {
  void ResetPlacement(){
   try{if(File.Exists(profile))File.Delete(profile);}
   catch(IOException){}catch(UnauthorizedAccessException){}
+  if(Dota){PlaceUnderTimer();PositionBar();return;}
   scanPending=true;Opacity=0;
  }
  static D.Point FindSpace(D.Rectangle area,int width,int height,int inset){

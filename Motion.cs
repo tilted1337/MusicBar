@@ -147,7 +147,7 @@ partial class MusicBar {
   positions.Children.Add(Choice("У верхнего края","edge",docked,delegate{SetMode(true);Save();FinishMenu();}));
   positions.Children.Add(Choice("С отступом","float",!docked,delegate{SetMode(false);Save();FinishMenu();}));
   body.Children.Add(positions);
-  if(InGame)body.Children.Add(Choice("Заново подобрать место","\uE72C",false,delegate{ResetPlacement();FinishMenu();}));
+  if(InGame)body.Children.Add(Choice(Dota?"Вернуть под таймер":"Заново подобрать место","\uE72C",false,delegate{ResetPlacement();FinishMenu();}));
   body.Children.Add(new Border{Height=1,Background=Paint("#23FFFFFF"),Margin=new Thickness(5,11,5,10)});
   var actions=new UniformGrid{Columns=2};
   actions.Children.Add(Choice(hidden?"Показать":"Скрыть","\uE7B3",false,delegate{ToggleHidden();options.IsOpen=false;}));

@@ -111,6 +111,7 @@ partial class MusicBar : Window {
  }
  void SetMode(bool edge){
   docked=edge;
+  if(Dota && !RestorePosition())PlaceUnderTimer();
 
   root.Margin=new Thickness(8,edge?0:8,8,8);
   BeginAnimation(HeightProperty,null);
@@ -119,7 +120,7 @@ partial class MusicBar : Window {
   FitGlass();if(IsVisible)AnimateIn();
  }
  void AnimateIn(){
-  if(!SystemParameters.ClientAreaAnimation)return;
+  if(Dota || !SystemParameters.ClientAreaAnimation)return;
   var motion=new System.Windows.Media.Animation.DoubleAnimation(docked?-48:-8,0,TimeSpan.FromMilliseconds(240)){
    EasingFunction=new System.Windows.Media.Animation.CubicEase{EasingMode=System.Windows.Media.Animation.EasingMode.EaseOut}
   };
