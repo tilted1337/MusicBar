@@ -50,7 +50,7 @@ partial class MusicBar {
   Point a=glass.PointToScreen(new Point(0,0));
   Point b=glass.PointToScreen(new Point(glass.ActualWidth,glass.ActualHeight));
   int w=(int)Math.Round(b.X-a.X), h=(int)Math.Round(b.Y-a.Y);
-  if(w<1 || h<1 || a.Y<0)return;
+  if(w<1 || h<1 || a.Y<System.Windows.Forms.SystemInformation.VirtualScreen.Top)return;
   int capacity=Math.Max(h,(int)Math.Ceiling(98.0*w/310)+2);
   if(texture==null || texture.PixelWidth!=w || texture.PixelHeight<capacity){
    texture=new WriteableBitmap(w,capacity,96,96,PixelFormats.Bgr32,null);

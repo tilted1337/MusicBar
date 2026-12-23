@@ -104,12 +104,14 @@ partial class MusicBar : Window {
  bool docked=true;
  readonly string preference=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MusicBar.mode");
  void PositionBar(){
-  Left=Math.Round((SystemParameters.PrimaryScreenWidth-Width)/2);
-  Top=docked?0:SystemParameters.WorkArea.Top;
+  Left=InGame?(arena.X+relative.X)/dpi:Math.Round((SystemParameters.PrimaryScreenWidth-Width)/2);
+  Top=InGame?(arena.Y+relative.Y)/dpi:(docked?0:SystemParameters.WorkArea.Top);
+  var corners=Attached?new CornerRadius(0,0,18,18):new CornerRadius(17);
+  if(root.CornerRadius!=corners){root.CornerRadius=corners;FitGlass();}
  }
  void SetMode(bool edge){
   docked=edge;
-  root.CornerRadius=edge?new CornerRadius(0,0,18,18):new CornerRadius(17);
+
   root.Margin=new Thickness(8,edge?0:8,8,8);
   BeginAnimation(HeightProperty,null);
   Height=(edge?56:64)+(expanded?50:0);
@@ -184,7 +186,7 @@ partial class MusicBar : Window {
   prev=(Button)root.FindName("prev");toggle=(Button)root.FindName("toggle");next=(Button)root.FindName("next");
   prev.Click+=delegate{ControlTrack(-1);};next.Click+=delegate{ControlTrack(1);};toggle.Click+=delegate{ControlTrack(0);};
   tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Forms.Application.ExecutablePath),Text="Music Bar"};
-  Motion();Setup();ApplyTheme();
+  Motion();Setup();SetupGames();ApplyTheme();
   tray.DoubleClick+=delegate{ToggleHidden();};tray.Visible=true;
   Application.Current.Exit+=delegate{tray.Dispose();};
   timer.Interval=TimeSpan.FromMilliseconds(650);timer.Tick+=delegate{Tick();};timer.Start();
@@ -288,11 +290,3 @@ partial class MusicBar : Window {
   }
  }
 }
-
-
-
-
-
-
-
-

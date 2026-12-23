@@ -68,7 +68,7 @@ partial class MusicBar {
  void FitGlass(){
   if(glass==null)return;
   glassRim.CornerRadius=glass.CornerRadius=root.CornerRadius;
-  glassRim.BorderThickness=new Thickness(1,docked?0:1,1,1);
+  glassRim.BorderThickness=new Thickness(1,Attached?0:1,1,1);
   if(effect!=null)effect.SetValue(GlassEffect.ShapeProperty,new Point4DProxy(glass.ActualWidth,glass.ActualHeight,root.CornerRadius.BottomLeft,root.CornerRadius.TopLeft));
  }
  static LinearGradientBrush Aurora(){
@@ -147,6 +147,7 @@ partial class MusicBar {
   positions.Children.Add(Choice("У верхнего края","edge",docked,delegate{SetMode(true);Save();FinishMenu();}));
   positions.Children.Add(Choice("С отступом","float",!docked,delegate{SetMode(false);Save();FinishMenu();}));
   body.Children.Add(positions);
+  if(InGame)body.Children.Add(Choice("Заново подобрать место","\uE72C",false,delegate{ResetPlacement();FinishMenu();}));
   body.Children.Add(new Border{Height=1,Background=Paint("#23FFFFFF"),Margin=new Thickness(5,11,5,10)});
   var actions=new UniformGrid{Columns=2};
   actions.Children.Add(Choice(hidden?"Показать":"Скрыть","\uE7B3",false,delegate{ToggleHidden();options.IsOpen=false;}));
@@ -180,6 +181,3 @@ partial class MusicBar {
   panel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
  }
 }
-
-
-
