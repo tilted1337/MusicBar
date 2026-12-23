@@ -104,8 +104,11 @@ partial class MusicBar : Window {
  bool docked=true;
  readonly string preference=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MusicBar.mode");
  void PositionBar(){
-  Left=InGame?(arena.X+relative.X)/dpi:Math.Round((SystemParameters.PrimaryScreenWidth-Width)/2);
-  Top=InGame?(arena.Y+relative.Y)/dpi:(docked?0:SystemParameters.WorkArea.Top);
+  double w=SystemParameters.PrimaryScreenWidth,h=SystemParameters.PrimaryScreenHeight;
+  double x=InGame?(arena.X+relative.X)/dpi:Math.Round((w-Width)/2);
+  double y=InGame?(arena.Y+relative.Y)/dpi:(docked?0:SystemParameters.WorkArea.Top);
+  Left=Math.Max(0,Math.Min(w-Width,x));
+  Top=Math.Max(0,Math.Min(h-114,y));
   var corners=Attached?new CornerRadius(0,0,18,18):new CornerRadius(17);
   if(root.CornerRadius!=corners){root.CornerRadius=corners;FitGlass();}
  }

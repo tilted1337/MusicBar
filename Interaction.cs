@@ -20,7 +20,7 @@ partial class MusicBar {
   seek=(Grid)root.FindName("seek"); volume=(Grid)root.FindName("volume");
   played=(Border)root.FindName("played");level=(Border)root.FindName("level");
   elapsed=(TextBlock)root.FindName("elapsed");total=(TextBlock)root.FindName("total");percent=(TextBlock)root.FindName("percent");
-  root.MouseEnter+=delegate{closeDelay.Stop();if(!passThrough)Expand(true);};
+  root.MouseEnter+=delegate{closeDelay.Stop();if(!passThrough && !DotaControlsOnly)Expand(true);};
   root.MouseLeave+=delegate{closeDelay.Start();};
   closeDelay.Tick+=delegate{
    if(options.IsOpen || seek.IsMouseCaptured || volume.IsMouseCaptured)return;
