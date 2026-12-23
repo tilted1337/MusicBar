@@ -142,6 +142,22 @@ partial class MusicBar {
    },swatch));
   }
   body.Children.Add(themes);
+  var lyrics=Choice("Текст   ·   "+lyricState,"\uE8D2",lyricsOn,ToggleLyrics);
+  lyrics.ToolTip="Better Lyrics и LRCLIB · трек, исполнитель, альбом и длительность";
+  body.Children.Add(lyrics);
+  if(lyricsOn){
+   var displays=new UniformGrid{Columns=2};
+   displays.Children.Add(Choice("Фразы","\uE8C4",!scrollLyrics,delegate{SelectDisplay(false);}));
+   displays.Children.Add(Choice("Прокрутка","\uE72A",scrollLyrics,delegate{SelectDisplay(true);}));
+   body.Children.Add(displays);
+   var timing=new UniformGrid{Columns=2};
+   Action update=delegate{lyrics.Content=Label("Текст  ·  "+lyricState+"  "+(-offsetSeconds).ToString("+0.0;-0.0;0.0")+" с",12,"#FFFFFF");
+    ((TextBlock)lyrics.Content).HorizontalAlignment=HorizontalAlignment.Center;};
+   if(offsetSeconds!=0)update();
+   timing.Children.Add(Choice("Раньше 0,2 с","\uE76B",false,delegate{AdjustTiming(.2);update();}));
+   timing.Children.Add(Choice("Позже 0,2 с","\uE76C",false,delegate{AdjustTiming(-.2);update();}));
+   body.Children.Add(timing);
+  }
   var place=Label("Расположение",12,"#ADB4C4");place.Margin=new Thickness(6,11,0,4);body.Children.Add(place);
   var positions=new UniformGrid{Columns=2};
   positions.Children.Add(Choice("У верхнего края","edge",docked,delegate{SetMode(true);Save();FinishMenu();}));

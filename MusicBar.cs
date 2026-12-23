@@ -40,6 +40,11 @@ partial class MusicBar : Window {
   <Grid Grid.Column='1' Margin='9,0,9,0'>
    <TextBlock Name='song' Foreground='{DynamicResource ink}' FontSize='14' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
    <TextBlock Name='artist' Foreground='{DynamicResource secondary}' Margin='0,17,0,0' FontSize='12' TextTrimming='CharacterEllipsis'/>
+   <Border Name='lyricPlate' Margin='0,1,0,4' CornerRadius='8' Visibility='{Binding Visibility, ElementName=verse, FallbackValue=Collapsed}'/>
+   <Canvas Name='verse' Visibility='Collapsed' ClipToBounds='True' Background='Transparent' Margin='0,0,0,3'>
+    <TextBlock Name='oldLine' Canvas.Top='5' Canvas.Left='0' Foreground='{DynamicResource ink}' FontWeight='SemiBold'/>
+    <TextBlock Name='currentLine' Canvas.Top='5' Canvas.Left='0' Foreground='{DynamicResource ink}' FontWeight='SemiBold'/>
+   </Canvas>
    <Border Name='rail' VerticalAlignment='Bottom' Height='2' Background='{DynamicResource line}' CornerRadius='1'>
     <Border Name='progress' Background='{DynamicResource ink}' HorizontalAlignment='Left' CornerRadius='1'/>
    </Border>
@@ -183,6 +188,8 @@ partial class MusicBar : Window {
    var lines=File.ReadAllLines(preference);
    if(lines.Length>0)docked=lines[0]!="floating";
    if(lines.Length>1)theme=lines[1];
+   lyricsOn=lines.Length>2 && lines[2]=="lyrics";
+   scrollLyrics=lines.Length>3 && lines[3]=="scroll";
   }}catch(IOException){}
   SetMode(docked);
   cover=(Border)root.FindName("cover");rail=(Border)root.FindName("rail");progress=(Border)root.FindName("progress");
@@ -190,10 +197,10 @@ partial class MusicBar : Window {
   prev=(Button)root.FindName("prev");toggle=(Button)root.FindName("toggle");next=(Button)root.FindName("next");
   prev.Click+=delegate{ControlTrack(-1);};next.Click+=delegate{ControlTrack(1);};toggle.Click+=delegate{ControlTrack(0);};
   tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Forms.Application.ExecutablePath),Text="Music Bar"};
-  Motion();Setup();SetupGames();ApplyTheme();
+  InitLyrics();Motion();Setup();SetupGames();ApplyTheme();
   tray.DoubleClick+=delegate{ToggleHidden();};tray.Visible=true;
   Application.Current.Exit+=delegate{tray.Dispose();};
-  timer.Interval=TimeSpan.FromMilliseconds(650);timer.Tick+=delegate{Tick();};timer.Start();
+  timer.Interval=TimeSpan.FromMilliseconds(350);timer.Tick+=delegate{Tick();};timer.Start();
  }
  async void ControlTrack(int direction){
   var s=active;if(s==null)return;
@@ -248,11 +255,11 @@ partial class MusicBar : Window {
     var id=s.SourceAppUserModelId+"|"+meta.Title+"|"+meta.Artist+"|"+meta.AlbumTitle;
     if(id!=key || active==null){
      if(seek.IsMouseCaptured)seek.ReleaseMouseCapture();
-     trackVersion++;artAttempts=0;nextArt=DateTime.MinValue;
+     ResetLyrics();trackVersion++;artAttempts=0;nextArt=DateTime.MinValue;
      cover.Background=null;
      song.Text=String.IsNullOrWhiteSpace(meta.Title)?"Сейчас играет":meta.Title;
      artist.Text=String.IsNullOrWhiteSpace(meta.Artist)?(String.IsNullOrWhiteSpace(meta.AlbumArtist)?"Music Bar":meta.AlbumArtist):meta.Artist;
-     song.ToolTip=song.Text;artist.ToolTip=artist.Text;key=id;TrackTransition();
+     lyricAlbum=meta.AlbumTitle;song.ToolTip=song.Text;artist.ToolTip=artist.Text;key=id;TrackTransition();
     }
     if(!loadingArt && DateTime.UtcNow>=nextArt)LoadCover(meta,trackVersion);
    }
@@ -271,10 +278,14 @@ partial class MusicBar : Window {
    maxSeek=t.MaxSeekTime>t.MinSeekTime?Math.Min(t.EndTime.TotalSeconds,t.MaxSeekTime.TotalSeconds):t.EndTime.TotalSeconds;
    canSeek=canSeek && maxSeek>minSeek;
    position=(t.Position-t.StartTime).TotalSeconds;
-   if(playing)position+=Math.Max(0,(DateTimeOffset.UtcNow-t.LastUpdatedTime).TotalSeconds)*(info.PlaybackRate??1);
+   double speed=playing?(info.PlaybackRate??1):0;
+   if(playing && speed<=0)speed=1;
+   double age=Math.Max(0,(DateTimeOffset.UtcNow-t.LastUpdatedTime).TotalSeconds);
+   position=TimelinePosition(position,age,speed);
    rail.Visibility=!expanded && duration>0?Visibility.Visible:Visibility.Hidden;
    PositionBar();
    if(!hidden&&!IsVisible){Show();UpdateLayout();AnimateIn();}
+   SyncLyrics(speed);
    if(!seek.IsMouseCaptured && !seeking)DrawTrack(position);
    if(expanded && !volume.IsMouseCaptured)DrawVolume(null);
    failures=0;tray.Text="Music Bar";

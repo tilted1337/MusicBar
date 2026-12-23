@@ -96,7 +96,7 @@ partial class MusicBar {
   seeking=true;
   try{
    bool ok=await System.Threading.Tasks.Task.Run(()=>Result(s.TryChangePlaybackPositionAsync(ticks)));
-   if(ok && active==s)position=duration*ratio;
+   if(ok && active==s){position=duration*ratio;lyricClock.Reset();SyncLyrics(lyricRate);}
   }catch(Exception){}
   finally{seeking=false;Tick();}
  }
@@ -107,10 +107,12 @@ partial class MusicBar {
   root.Resources["ink"]=light?Brushes.Black:Brushes.White;
   root.Resources["secondary"]=light?Brushes.DimGray:Brushes.LightGray;
   root.Resources["line"]=light?Brushes.Gainsboro:new SolidColorBrush(Color.FromArgb(58,255,255,255));
+  ((Border)root.FindName("lyricPlate")).Background=light?Paint("#F1F3F6"):Brushes.Transparent;
+  if(shown>=0){shown=-2;RenderLyrics();}
   UpdateGlass();
  }
  void Save(){
-  try{File.WriteAllLines(preference,new[]{docked?"edge":"floating",theme});}
+  try{File.WriteAllLines(preference,new[]{docked?"edge":"floating",theme,lyricsOn?"lyrics":"metadata",scrollLyrics?"scroll":"phrases"});}
   catch(IOException){}catch(UnauthorizedAccessException){}
  }
 }

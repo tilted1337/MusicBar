@@ -120,7 +120,7 @@ partial class MusicBar {
   };
   gameTimer.Tick+=delegate{CheckGame();};
   root.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e){
-   if(!InGame || passThrough || DotaControlsOnly || !(cover.IsMouseOver || song.IsMouseOver || artist.IsMouseOver))return;
+   if(!InGame || passThrough || DotaControlsOnly || !(cover.IsMouseOver || song.IsMouseOver || verse.IsMouseOver || artist.IsMouseOver))return;
    dragStart=Forms.Cursor.Position;dragOrigin=relative;
    dragging=root.CaptureMouse();e.Handled=dragging;
   };
